@@ -5584,6 +5584,29 @@ select option:checked {
   outline: none;
 }
 
+.project-list-entry.is-archived {
+  color: var(--meta-text);
+  font-weight: 500;
+}
+
+.project-archive-toggle {
+  justify-self: start;
+  margin-top: 4px;
+  border: 0;
+  padding: 6px 0;
+  background: transparent;
+  color: var(--meta-text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.project-archive-toggle:hover,
+.project-archive-toggle:focus-visible {
+  color: var(--accent-primary);
+  outline: none;
+}
+
 .project-form-actions,
 .project-actions,
 .project-detail-actions {

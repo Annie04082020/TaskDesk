@@ -107,6 +107,7 @@
   let projects = [];
   let tombstones = {};
   let lastFocusState = null;
+  let showArchivedProjects = false;
 
   // --- 純函式同步與資料清洗核心模組 (Sync & Schema Engine) ---
   const SyncEngine = {
@@ -1675,21 +1676,37 @@
     if (!list) return;
     list.innerHTML = '';
     const activeProjects = projects.filter(project => !project.archived);
+    const archivedProjects = projects.filter(project => project.archived);
     if (!activeProjects.length) {
       const empty = document.createElement('div');
       empty.className = 'project-empty';
-      empty.textContent = '還沒有學期專案。';
+      empty.textContent = archivedProjects.length ? '目前沒有進行中的專案。' : '還沒有學期專案。';
       list.appendChild(empty);
-      return;
     }
-    activeProjects.forEach(project => {
+    const appendEntries = (entries, archived = false) => entries.forEach(project => {
       const entry = document.createElement('button');
       entry.type = 'button';
-      entry.className = 'project-list-entry';
-      entry.textContent = project.name;
+      entry.className = `project-list-entry${archived ? ' is-archived' : ''}`;
+      entry.textContent = archived ? `${project.name} · 已封存` : project.name;
       entry.addEventListener('click', () => openProjectForm(project));
       list.appendChild(entry);
     });
+    appendEntries(activeProjects);
+
+    if (archivedProjects.length) {
+      const archivedToggle = document.createElement('button');
+      archivedToggle.type = 'button';
+      archivedToggle.className = 'project-archive-toggle';
+      archivedToggle.textContent = showArchivedProjects
+        ? `收合已封存專案 (${archivedProjects.length})`
+        : `查看已封存專案 (${archivedProjects.length})`;
+      archivedToggle.addEventListener('click', () => {
+        showArchivedProjects = !showArchivedProjects;
+        renderProjects();
+      });
+      list.appendChild(archivedToggle);
+      if (showArchivedProjects) appendEntries(archivedProjects, true);
+    }
   }
 
   function appendProjectMarkdownInline(container, text) {
@@ -1898,14 +1915,28 @@
     picker.className = 'form-select';
     const placeholder = document.createElement('option');
     placeholder.value = '';
-    placeholder.textContent = '加入既有任務…';
+    placeholder.textContent = '加入既有任務或已完成紀錄…';
     picker.appendChild(placeholder);
-    items.filter(item => !item.done && !item.isRoutine && !item.projectId).slice(0, 100).forEach(item => {
-      const option = document.createElement('option');
-      option.value = item.id;
-      option.textContent = item.text;
-      picker.appendChild(option);
-    });
+    const addPickerGroup = (label, candidates) => {
+      if (!candidates.length) return;
+      const group = document.createElement('optgroup');
+      group.label = label;
+      candidates.forEach(item => {
+        const option = document.createElement('option');
+        option.value = item.id;
+        const parent = getParentItem(item);
+        const prefix = parent ? `- ${item.text}（${parent.text}）` : item.text;
+        option.textContent = item.done
+          ? `${prefix} · ${new Date(item.doneAt || item.updatedAt || Date.now()).toLocaleDateString('zh-TW')} 完成`
+          : prefix;
+        group.appendChild(option);
+      });
+      picker.appendChild(group);
+    };
+    const availableItems = items.filter(item => !item.isRoutine && !item.projectId);
+    addPickerGroup('未完成任務', availableItems.filter(item => !item.done));
+    addPickerGroup('已完成紀錄', availableItems.filter(item => item.done)
+      .sort((a, b) => (b.doneAt || b.updatedAt || 0) - (a.doneAt || a.updatedAt || 0)));
     const add = document.createElement('button');
     add.type = 'button';
     add.className = 'btn-secondary';
@@ -1914,10 +1945,11 @@
       const item = items.find(candidate => candidate.id === picker.value);
       if (!item || item.isRoutine) return;
       item.projectId = project.id;
-      item.deadline = item.deadline || project.deadline || null;
+      if (!item.done) item.deadline = item.deadline || project.deadline || null;
       item.updatedAt = Date.now();
       saveItems();
       renderProjectDetails(project);
+      showToast(item.done ? '已完成紀錄已加入專案' : '任務已加入專案');
     });
     const assign = document.createElement('div');
     assign.className = 'project-detail-actions';
@@ -1930,14 +1962,15 @@
     const archive = document.createElement('button');
     archive.type = 'button';
     archive.className = 'btn-secondary';
-    archive.textContent = '封存專案';
+    archive.textContent = project.archived ? '取消封存' : '封存專案';
     archive.addEventListener('click', () => {
-      project.archived = true;
+      project.archived = !project.archived;
       project.updatedAt = Date.now();
       saveProjects();
       closeProjectForm();
+      if (project.archived) showArchivedProjects = true;
       renderProjects();
-      showToast('專案已封存');
+      showToast(project.archived ? '專案已封存，可在已封存專案查看' : '專案已取消封存');
     });
     const remove = document.createElement('button');
     remove.type = 'button';
