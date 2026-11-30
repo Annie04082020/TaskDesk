@@ -4519,6 +4519,29 @@ input:checked + .slider:before {
   color: var(--text-main);
 }
 
+.history-task-group,
+.project-completed-group {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+}
+
+.history-task-group > summary,
+.project-completed-group > summary {
+  padding: 7px 9px;
+  color: var(--text-main);
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.history-task-group > .history-task-row,
+.project-completed-group > .project-detail-row {
+  margin: 0 9px;
+  border-top: 1px solid var(--border-light);
+}
+
 .history-task-row time {
   min-width: 46px;
   color: var(--accent-primary);
@@ -5721,6 +5744,13 @@ select option:checked {
   margin-top: 12px;
 }
 
+.project-completed-heading {
+  margin-top: 6px;
+  color: var(--meta-text);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
 .project-section-heading {
   width: fit-content;
   border: 0;
@@ -5761,6 +5791,16 @@ select option:checked {
   flex: 0 0 auto;
 }
 
+.project-detail-row .project-row-remove {
+  margin-left: 0;
+  color: var(--meta-text);
+}
+
+.project-detail-row .project-row-remove:hover,
+.project-detail-row .project-row-remove:focus-visible {
+  color: var(--accent-red, #ef4444);
+}
+
 .project-detail-actions .form-select {
   min-width: 0;
   flex: 1;
@@ -5789,6 +5829,10 @@ select option:checked {
 
   .project-detail-row .btn-secondary {
     margin-left: 24px;
+  }
+
+  .project-detail-row .project-row-remove {
+    margin-left: 0;
   }
 }
 
