@@ -4519,14 +4519,12 @@ input:checked + .slider:before {
   color: var(--text-main);
 }
 
-.history-task-group,
 .project-completed-group {
   border: 1px solid var(--border-light);
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
 }
 
-.history-task-group > summary,
 .project-completed-group > summary {
   padding: 7px 9px;
   color: var(--text-main);
@@ -4536,10 +4534,42 @@ input:checked + .slider:before {
   overflow-wrap: anywhere;
 }
 
-.history-task-group > .history-task-row,
 .project-completed-group > .project-detail-row {
   margin: 0 9px;
   border-top: 1px solid var(--border-light);
+}
+
+.history-card-children {
+  margin: 8px 0 0 34px;
+  border-top: 1px solid var(--border-light);
+  color: var(--meta-text);
+  font-size: 0.78rem;
+}
+
+.history-card-children > summary {
+  padding: 8px 0 4px;
+  cursor: pointer;
+  color: var(--meta-text);
+}
+
+.history-card-children > summary:hover,
+.history-card-children > summary:focus-visible {
+  color: var(--accent-primary);
+  outline: none;
+}
+
+.history-card-child-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border-light);
+}
+
+.history-card-child-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .history-task-row time {

@@ -3811,23 +3811,6 @@
       .format(new Date(timestamp));
   }
 
-  function groupHistoryRecords(records) {
-    const groups = new Map();
-    records.forEach(record => {
-      const isChild = !!record.parent;
-      const key = isChild ? `parent:${record.parent.id}` : `item:${record.item.id}`;
-      if (!groups.has(key)) {
-        groups.set(key, {
-          item: isChild ? record.parent : record.item,
-          isChildGroup: isChild,
-          records: []
-        });
-      }
-      groups.get(key).records.push(record);
-    });
-    return Array.from(groups.values());
-  }
-
   function createHistoryTaskRow(record) {
     const item = record.item;
     const row = document.createElement('div');
@@ -3854,22 +3837,6 @@
     body.append(name, meta, edit);
     row.append(time, body);
     return row;
-  }
-
-  function appendHistoryRecordGroups(container, records) {
-    groupHistoryRecords(records).forEach(group => {
-      if (!group.isChildGroup) {
-        container.appendChild(createHistoryTaskRow(group.records[0]));
-        return;
-      }
-      const disclosure = document.createElement('details');
-      disclosure.className = 'history-task-group';
-      const summary = document.createElement('summary');
-      summary.textContent = `${group.item.text} · ${group.records.length} 個子任務`;
-      disclosure.appendChild(summary);
-      group.records.forEach(record => disclosure.appendChild(createHistoryTaskRow(record)));
-      container.appendChild(disclosure);
-    });
   }
 
   function renderCompletedTaskHistory() {
@@ -3928,7 +3895,7 @@
       const title = document.createElement('h4');
       title.textContent = formatHistoryDate(dayItems[0].timestamp);
       section.appendChild(title);
-      appendHistoryRecordGroups(section, dayItems);
+      dayItems.forEach(record => section.appendChild(createHistoryTaskRow(record)));
       container.appendChild(section);
     });
   }
@@ -3970,7 +3937,7 @@
         const detail = container.querySelector('.history-calendar-detail');
         const dayItems = byDay.get(Number(button.dataset.historyDay)) || [];
         detail.innerHTML = '';
-        if (dayItems.length) appendHistoryRecordGroups(detail, dayItems);
+        if (dayItems.length) dayItems.forEach(record => detail.appendChild(createHistoryTaskRow(record)));
         else detail.textContent = '這天沒有完成任務。';
       });
     });
@@ -7178,6 +7145,32 @@
     mainRow.appendChild(check);
     mainRow.appendChild(body);
     card.appendChild(mainRow);
+
+    const completedChildren = items
+      .filter(child => child.parentId === item.id && child.done && !child.isRoutine)
+      .sort((a, b) => (b.doneAt || b.updatedAt || 0) - (a.doneAt || a.updatedAt || 0));
+    if (completedChildren.length) {
+      const children = document.createElement('details');
+      children.className = 'history-card-children';
+      const summary = document.createElement('summary');
+      summary.textContent = `查看 ${completedChildren.length} 個已完成子任務`;
+      children.appendChild(summary);
+      completedChildren.forEach(child => {
+        const row = document.createElement('div');
+        row.className = 'history-card-child-row';
+        const childName = document.createElement('span');
+        childName.textContent = child.text;
+        const childTime = document.createElement('button');
+        childTime.type = 'button';
+        childTime.className = 'history-time-edit';
+        childTime.title = '調整子任務完成時間';
+        childTime.textContent = child.doneAt ? `${formatHistoryTime(child.doneAt)} 完成` : '已完成';
+        childTime.addEventListener('click', () => openCompletionTimeEditor(child.id));
+        row.append(childName, childTime);
+        children.appendChild(row);
+      });
+      card.appendChild(children);
+    }
 
     // 操作按鈕行
     const actionsRow = document.createElement('div');
