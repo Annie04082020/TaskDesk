@@ -1928,6 +1928,12 @@
       remove.addEventListener('click', () => {
         item.projectId = null;
         item.updatedAt = Date.now();
+        if (!isChild) {
+          items.filter(child => child.parentId === item.id && child.projectId === project.id).forEach(child => {
+            child.projectId = null;
+            child.updatedAt = Date.now();
+          });
+        }
         saveItems();
         renderProjectDetails(project);
         showToast('任務已移出專案');
@@ -1985,16 +1991,18 @@
       candidates.forEach(item => {
         const option = document.createElement('option');
         option.value = item.id;
-        const parent = getParentItem(item);
-        const prefix = parent ? `- ${item.text}（${parent.text}）` : item.text;
+        const childCount = items.filter(child => child.parentId === item.id && !child.isRoutine).length;
+        const childLabel = childCount ? ` · ${childCount} 個子任務` : '';
         option.textContent = item.done
-          ? `${prefix} · ${new Date(item.doneAt || item.updatedAt || Date.now()).toLocaleDateString('zh-TW')} 完成`
-          : prefix;
+          ? `${item.text}${childLabel} · ${new Date(item.doneAt || item.updatedAt || Date.now()).toLocaleDateString('zh-TW')} 完成`
+          : `${item.text}${childLabel}`;
         group.appendChild(option);
       });
       picker.appendChild(group);
     };
-    const availableItems = items.filter(item => !item.isRoutine && !item.projectId);
+    // 未加入專案時只讓使用者挑選主任務；選定後會連同既有子任務一起關聯，
+    // 專案內再以階層方式查看，避免選單被小任務淹沒。
+    const availableItems = items.filter(item => !item.isRoutine && !item.parentId && !item.projectId);
     addPickerGroup('未完成任務', availableItems.filter(item => !item.done));
     addPickerGroup('已完成紀錄', availableItems.filter(item => item.done)
       .sort((a, b) => (b.doneAt || b.updatedAt || 0) - (a.doneAt || a.updatedAt || 0)));
@@ -2008,6 +2016,10 @@
       item.projectId = project.id;
       if (!item.done) item.deadline = item.deadline || project.deadline || null;
       item.updatedAt = Date.now();
+      items.filter(child => child.parentId === item.id && !child.isRoutine).forEach(child => {
+        child.projectId = project.id;
+        child.updatedAt = Date.now();
+      });
       saveItems();
       renderProjectDetails(project);
       showToast(item.done ? '已完成紀錄已加入專案' : '任務已加入專案');

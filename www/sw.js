@@ -1,4 +1,4 @@
-const CACHE_NAME = 'taskdesk-v34';
+const CACHE_NAME = 'taskdesk-v35';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
