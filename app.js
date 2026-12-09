@@ -1950,12 +1950,12 @@
     };
     const projectRoots = projectItems.filter(item => !item.parentId);
     const projectRootIds = new Set(projectRoots.map(item => item.id));
-    const appendTaskGroup = (parent) => {
+    const appendTaskGroup = (parent, container) => {
       const children = projectItems
         .filter(item => item.parentId === parent.id)
         .sort((a, b) => Number(a.done) - Number(b.done));
       if (!children.length) {
-        taskSection.appendChild(createProjectTaskRow(parent));
+        container.appendChild(createProjectTaskRow(parent));
         return;
       }
       const disclosure = document.createElement('details');
@@ -1971,18 +1971,26 @@
       disclosure.appendChild(summary);
       disclosure.appendChild(createProjectTaskRow(parent, false, false));
       children.forEach(child => disclosure.appendChild(createProjectTaskRow(child, true)));
-      taskSection.appendChild(disclosure);
+      container.appendChild(disclosure);
     };
     const appendTaskState = (done, label) => {
       const roots = projectRoots.filter(item => item.done === done);
       const orphans = projectItems.filter(item => item.parentId && !projectRootIds.has(item.parentId) && item.done === done);
       if (!roots.length && !orphans.length) return;
-      const heading = document.createElement('div');
-      heading.className = `project-task-state-heading${done ? ' is-complete' : ' is-active'}`;
-      heading.textContent = label;
-      taskSection.appendChild(heading);
-      roots.forEach(appendTaskGroup);
-      orphans.forEach(item => taskSection.appendChild(createProjectTaskRow(item, true)));
+      const stateGroup = document.createElement('details');
+      stateGroup.className = `project-task-state${done ? ' is-complete' : ' is-active'}`;
+      stateGroup.open = !done;
+      const summary = document.createElement('summary');
+      const stateLabel = document.createElement('span');
+      stateLabel.textContent = label;
+      const count = document.createElement('span');
+      count.className = 'project-task-state-count';
+      count.textContent = `${roots.length + orphans.length} 個主任務`;
+      summary.append(stateLabel, count);
+      stateGroup.appendChild(summary);
+      roots.forEach(item => appendTaskGroup(item, stateGroup));
+      orphans.forEach(item => stateGroup.appendChild(createProjectTaskRow(item, true)));
+      taskSection.appendChild(stateGroup);
     };
     appendTaskState(false, '進行中');
     appendTaskState(true, '已完成');

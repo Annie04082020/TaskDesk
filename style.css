@@ -5803,9 +5803,8 @@ select option:checked {
   margin-top: 12px;
 }
 
-.project-task-state-heading {
+.project-task-state {
   margin-top: 6px;
-  padding: 6px 8px;
   border-left: 2px solid rgba(56, 189, 248, 0.55);
   background: rgba(56, 189, 248, 0.055);
   color: var(--text-primary);
@@ -5813,10 +5812,35 @@ select option:checked {
   font-weight: 600;
 }
 
-.project-task-state-heading.is-complete {
+.project-task-state > summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+  cursor: pointer;
+}
+
+.project-task-state > summary:focus-visible {
+  outline: 1px solid var(--accent-primary);
+  outline-offset: -2px;
+}
+
+.project-task-state-count {
+  color: var(--meta-text);
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+.project-task-state.is-complete {
   border-left-color: rgba(148, 163, 184, 0.58);
   background: rgba(148, 163, 184, 0.05);
   color: var(--meta-text);
+}
+
+.project-task-state > .project-task-group,
+.project-task-state > .project-detail-row {
+  margin: 0 8px 8px;
 }
 
 .project-section-heading {
