@@ -1950,9 +1950,9 @@
     };
     const projectRoots = projectItems.filter(item => !item.parentId);
     const projectRootIds = new Set(projectRoots.map(item => item.id));
-    const appendTaskGroup = (parent, container) => {
-      const children = projectItems
-        .filter(item => item.parentId === parent.id)
+    const appendTaskGroup = (parent, container, childItems = null, parentIsProjectItem = true) => {
+      const children = (childItems || projectItems
+        .filter(item => item.parentId === parent.id))
         .sort((a, b) => Number(a.done) - Number(b.done));
       if (!children.length) {
         container.appendChild(createProjectTaskRow(parent));
@@ -1969,14 +1969,24 @@
       meta.textContent = `${children.length} 個子任務`;
       summary.append(title, meta);
       disclosure.appendChild(summary);
-      disclosure.appendChild(createProjectTaskRow(parent, false, false));
+      // 相容舊資料：專案曾可單獨加入子任務，這時主任務可能尚未帶有 projectId。
+      // 仍以它作為群組標題，但不顯示不屬於此專案的主任務操作。
+      if (parentIsProjectItem) disclosure.appendChild(createProjectTaskRow(parent, false, false));
       children.forEach(child => disclosure.appendChild(createProjectTaskRow(child, true)));
       container.appendChild(disclosure);
     };
     const appendTaskState = (done, label) => {
       const roots = projectRoots.filter(item => item.done === done);
-      const orphans = projectItems.filter(item => item.parentId && !projectRootIds.has(item.parentId) && item.done === done);
-      if (!roots.length && !orphans.length) return;
+      const orphanGroups = new Map();
+      projectItems
+        .filter(item => item.parentId && !projectRootIds.has(item.parentId) && item.done === done)
+        .forEach(item => {
+          const parent = getParentItem(item);
+          const key = parent ? `parent:${parent.id}` : `item:${item.id}`;
+          if (!orphanGroups.has(key)) orphanGroups.set(key, { parent, children: [] });
+          orphanGroups.get(key).children.push(item);
+        });
+      if (!roots.length && !orphanGroups.size) return;
       const stateGroup = document.createElement('details');
       stateGroup.className = `project-task-state${done ? ' is-complete' : ' is-active'}`;
       stateGroup.open = !done;
@@ -1985,11 +1995,17 @@
       stateLabel.textContent = label;
       const count = document.createElement('span');
       count.className = 'project-task-state-count';
-      count.textContent = `${roots.length + orphans.length} 個主任務`;
+      count.textContent = `${roots.length + orphanGroups.size} 個主任務`;
       summary.append(stateLabel, count);
       stateGroup.appendChild(summary);
       roots.forEach(item => appendTaskGroup(item, stateGroup));
-      orphans.forEach(item => stateGroup.appendChild(createProjectTaskRow(item, true)));
+      orphanGroups.forEach(group => {
+        if (group.parent && group.children.length) {
+          appendTaskGroup(group.parent, stateGroup, group.children, false);
+        } else {
+          stateGroup.appendChild(createProjectTaskRow(group.children[0], true));
+        }
+      });
       taskSection.appendChild(stateGroup);
     };
     appendTaskState(false, '進行中');
