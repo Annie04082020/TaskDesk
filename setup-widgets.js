@@ -107,6 +107,12 @@ function main() {
     path.join(ANDROID_MAIN, 'java', 'com', 'annie', 'taskdesk', 'guardian'));
   copyRecursive(path.join(NATIVE_DIR, 'res', 'layout', 'activity_block_overlay.xml'),
     path.join(ANDROID_MAIN, 'res', 'layout', 'activity_block_overlay.xml'));
+  copyRecursive(path.join(NATIVE_DIR, 'res', 'drawable', 'guardian_card_bg.xml'),
+    path.join(ANDROID_MAIN, 'res', 'drawable', 'guardian_card_bg.xml'));
+  copyRecursive(path.join(NATIVE_DIR, 'res', 'drawable', 'guardian_tag_bg.xml'),
+    path.join(ANDROID_MAIN, 'res', 'drawable', 'guardian_tag_bg.xml'));
+  copyRecursive(path.join(NATIVE_DIR, 'res', 'values', 'guardian_strings.xml'),
+    path.join(ANDROID_MAIN, 'res', 'values', 'guardian_strings.xml'));
   copyRecursive(path.join(NATIVE_DIR, 'res', 'xml', 'focus_guardian_accessibility_config.xml'),
     path.join(ANDROID_MAIN, 'res', 'xml', 'focus_guardian_accessibility_config.xml'));
 

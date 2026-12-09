@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_guardian_label">Task Desk 專注守護</string>
+    <string name="accessibility_guardian_desc">在使用者主動開始專注時，僅攔截所選的分心 App。</string>
+</resources>
