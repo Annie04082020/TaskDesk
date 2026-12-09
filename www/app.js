@@ -1902,12 +1902,19 @@
     taskTitle.className = 'form-label';
     taskTitle.textContent = '專案任務';
     taskSection.appendChild(taskTitle);
-    const createProjectTaskRow = (item, isChild = false) => {
+    const createProjectTaskRow = (item, isChild = false, showText = true) => {
       const row = document.createElement('div');
-      row.className = 'project-detail-row';
-      const text = document.createElement('span');
-      text.className = 'project-detail-row-text';
-      text.textContent = isChild ? `- ${item.text}` : item.text;
+      row.className = `project-detail-row project-task-row${item.done ? ' is-complete' : ' is-active'}${isChild ? ' is-child' : ''}${showText ? '' : ' is-actions-only'}`;
+      if (showText) {
+        const text = document.createElement('span');
+        text.className = 'project-detail-row-text';
+        text.textContent = isChild ? item.text : item.text;
+        row.appendChild(text);
+        const status = document.createElement('span');
+        status.className = 'project-task-status';
+        status.textContent = item.done ? '已完成' : '進行中';
+        row.appendChild(status);
+      }
       const inbox = document.createElement('button');
       inbox.type = 'button';
       inbox.className = 'btn-secondary';
@@ -1938,46 +1945,47 @@
         renderProjectDetails(project);
         showToast('任務已移出專案');
       });
-      row.append(text, inbox, remove);
+      row.append(inbox, remove);
       return row;
     };
-    const pendingProjectItems = projectItems.filter(item => !item.done);
-    const completedProjectItems = projectItems.filter(item => item.done);
-    pendingProjectItems.forEach(item => taskSection.appendChild(createProjectTaskRow(item)));
-    if (completedProjectItems.length) {
-      const completedHeading = document.createElement('div');
-      completedHeading.className = 'project-completed-heading';
-      completedHeading.textContent = '已完成';
-      taskSection.appendChild(completedHeading);
-      const groups = new Map();
-      const parentsWithCompletedChildren = new Set(completedProjectItems
-        .filter(item => item.parentId && getParentItem(item))
-        .map(item => item.parentId));
-      completedProjectItems.forEach(item => {
-        const parent = getParentItem(item);
-        // 子任務完成後自動結案的主任務只作為展開標題，不重複列為一筆完成項目。
-        if (!parent && parentsWithCompletedChildren.has(item.id)) return;
-        const groupItem = parent || item;
-        const key = parent ? `parent:${parent.id}` : `item:${item.id}`;
-        if (!groups.has(key)) groups.set(key, { item: groupItem, children: [], hasParentRecord: false });
-        const group = groups.get(key);
-        if (parent) group.children.push(item);
-        else group.hasParentRecord = true;
-      });
-      groups.forEach(group => {
-        if (!group.children.length) {
-          taskSection.appendChild(createProjectTaskRow(group.item));
-          return;
-        }
-        const disclosure = document.createElement('details');
-        disclosure.className = 'project-completed-group';
-        const summary = document.createElement('summary');
-        summary.textContent = `${group.item.text} · ${group.children.length} 個子任務`;
-        disclosure.appendChild(summary);
-        group.children.forEach(child => disclosure.appendChild(createProjectTaskRow(child, true)));
-        taskSection.appendChild(disclosure);
-      });
-    }
+    const projectRoots = projectItems.filter(item => !item.parentId);
+    const projectRootIds = new Set(projectRoots.map(item => item.id));
+    const appendTaskGroup = (parent) => {
+      const children = projectItems
+        .filter(item => item.parentId === parent.id)
+        .sort((a, b) => Number(a.done) - Number(b.done));
+      if (!children.length) {
+        taskSection.appendChild(createProjectTaskRow(parent));
+        return;
+      }
+      const disclosure = document.createElement('details');
+      disclosure.className = `project-task-group${parent.done ? ' is-complete' : ' is-active'}`;
+      const summary = document.createElement('summary');
+      const title = document.createElement('span');
+      title.className = 'project-task-group-title';
+      title.textContent = parent.text;
+      const meta = document.createElement('span');
+      meta.className = 'project-task-group-meta';
+      meta.textContent = `${children.length} 個子任務`;
+      summary.append(title, meta);
+      disclosure.appendChild(summary);
+      disclosure.appendChild(createProjectTaskRow(parent, false, false));
+      children.forEach(child => disclosure.appendChild(createProjectTaskRow(child, true)));
+      taskSection.appendChild(disclosure);
+    };
+    const appendTaskState = (done, label) => {
+      const roots = projectRoots.filter(item => item.done === done);
+      const orphans = projectItems.filter(item => item.parentId && !projectRootIds.has(item.parentId) && item.done === done);
+      if (!roots.length && !orphans.length) return;
+      const heading = document.createElement('div');
+      heading.className = `project-task-state-heading${done ? ' is-complete' : ' is-active'}`;
+      heading.textContent = label;
+      taskSection.appendChild(heading);
+      roots.forEach(appendTaskGroup);
+      orphans.forEach(item => taskSection.appendChild(createProjectTaskRow(item, true)));
+    };
+    appendTaskState(false, '進行中');
+    appendTaskState(true, '已完成');
     const picker = document.createElement('select');
     picker.className = 'form-select';
     const placeholder = document.createElement('option');
