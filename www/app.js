@@ -1951,8 +1951,10 @@
     const projectRoots = projectItems.filter(item => !item.parentId);
     const projectRootIds = new Set(projectRoots.map(item => item.id));
     const appendTaskGroup = (parent, container, childItems = null, parentIsProjectItem = true) => {
-      const children = (childItems || projectItems
-        .filter(item => item.parentId === parent.id))
+      // 主任務已屬於專案時，回溯所有既有子任務。這讓舊資料中尚未寫入
+      // child.projectId 的子任務仍可在專案內折疊查看。
+      const children = (childItems || items
+        .filter(item => !item.isRoutine && item.parentId === parent.id))
         .sort((a, b) => Number(a.done) - Number(b.done));
       if (!children.length) {
         container.appendChild(createProjectTaskRow(parent));
