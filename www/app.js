@@ -4851,6 +4851,14 @@
       btnToRelease.addEventListener('click', () => moveItemBucket(item.id, 'release'));
       triageBtns.appendChild(btnToRelease);
     } else if (bucketContext === 'today') {
+      const btnDirectDone = document.createElement('button');
+      btnDirectDone.type = 'button';
+      btnDirectDone.className = 'btn-triage btn-direct-done';
+      btnDirectDone.textContent = '直接完成';
+      btnDirectDone.title = '不啟動專注，直接記錄為完成';
+      btnDirectDone.addEventListener('click', () => toggleItemDone(item.id, true));
+      triageBtns.appendChild(btnDirectDone);
+
       // 「現在」切換按鈕
       const btnNow = document.createElement('button');
       btnNow.className = `btn-now-toggle ${item.isNow ? 'is-active' : ''}`;

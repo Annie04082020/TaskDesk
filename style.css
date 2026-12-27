@@ -1401,6 +1401,20 @@ body::before {
   border-color: var(--accent-primary);
 }
 
+.btn-direct-done {
+  border-color: rgba(45, 212, 191, 0.32);
+  background: rgba(45, 212, 191, 0.08);
+  color: var(--accent-teal);
+}
+
+.btn-direct-done:hover,
+.btn-direct-done:focus-visible {
+  border-color: rgba(45, 212, 191, 0.58);
+  background: rgba(45, 212, 191, 0.15);
+  color: var(--accent-teal);
+  outline: none;
+}
+
 .btn-now-toggle {
   font-family: var(--font-heading);
   background: rgba(0, 240, 255, 0.05);
